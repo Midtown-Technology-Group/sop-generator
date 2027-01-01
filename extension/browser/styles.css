@@ -42,6 +42,10 @@ input {
   border-radius: 6px;
 }
 
+#session-id {
+  font: 12px monospace;
+}
+
 .controls {
   display: grid;
   grid-template-columns: 1fr 1fr;
