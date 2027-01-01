@@ -42,6 +42,8 @@ Load `extension/browser` as an unpacked extension in Microsoft Edge or Google Ch
 
 Keep the companion service running while recording. The extension posts to the localhost companion API and preserves the operator's normal browser context, including existing profiles, conditional access state, bookmarks, and policy-managed settings.
 
+After the companion confirms **Stop**, the idle popup shows the **Stopped session ID**. The extension keeps this one ID in local browser storage until the next successful **Start**, so you can reopen the popup and copy it. If Stop fails, the session stays in its current state. Check the companion and retry Stop.
+
 ## Local Data
 
 Capture sessions are stored below `%LOCALAPPDATA%\MTG\SOPGenerator`:
@@ -56,7 +58,7 @@ This directory can contain screenshots and browser context from real customer wo
 
 ## Draft, Export, And Publish
 
-After recording, use the session id returned by the extension or companion API:
+Replace `<session-id>` with the **Stopped session ID** from the popup or the ID returned by the companion API.
 
 ```powershell
 python -m sop_generator draft <session-id>
@@ -84,3 +86,7 @@ python -m sop_generator publish <session-id> --bifrost-url https://bifrost.examp
 SOP Generator renders reviewed drafts into Halo KB-ready HTML. Direct Halo credentials do not belong in the browser extension. When the operator publishes, the companion sends the reviewed payload to Bifrost, and Bifrost performs the Halo KB operation.
 
 If Bifrost is unavailable, keep the reviewed export local and retry publishing after the integration recovers.
+
+## Testing
+
+Run `python -m pytest -q` and `python -m ruff check src tests` after installing the development dependencies. The extension tests use the built-in Node.js test runner (tested with Node.js 22 on `PATH`). They run the popup and worker with fake browser APIs and synthetic sessions, without a browser profile or running companion.

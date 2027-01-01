@@ -1,4 +1,6 @@
 const statusEl = document.getElementById("status");
+const receiptEl = document.getElementById("receipt");
+const sessionIdEl = document.getElementById("session-id");
 const messageEl = document.getElementById("message");
 const titleEl = document.getElementById("title");
 const buttons = {
@@ -14,6 +16,9 @@ function setMessage(message, isError) {
 }
 
 function renderState(state) {
+  sessionIdEl.value = state?.recording ? "" : state?.lastStoppedSessionId || "";
+  receiptEl.hidden = !sessionIdEl.value;
+
   if (!state || !state.recording) {
     statusEl.textContent = "Idle";
     buttons.start.disabled = false;

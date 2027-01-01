@@ -10,6 +10,10 @@
     <main>
       <h1>SOP Capture</h1>
       <p id="status" aria-live="polite">Idle</p>
+      <div id="receipt" hidden>
+        <label for="session-id">Stopped session ID</label>
+        <input id="session-id" type="text" readonly>
+      </div>
       <label for="title">Session title</label>
       <input id="title" type="text" value="Browser capture">
       <div class="controls">

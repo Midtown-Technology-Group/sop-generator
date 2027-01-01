@@ -1,6 +1,7 @@
 const API_BASE = "http://127.0.0.1:8765";
 const DEFAULT_STATE = {
   sessionId: null,
+  lastStoppedSessionId: null,
   recording: false,
   paused: false,
 };
@@ -17,6 +18,7 @@ async function getState() {
   const stored = await storageGet(DEFAULT_STATE);
   return {
     sessionId: stored.sessionId || null,
+    lastStoppedSessionId: stored.lastStoppedSessionId || null,
     recording: Boolean(stored.recording),
     paused: Boolean(stored.paused),
   };
@@ -25,6 +27,15 @@ async function getState() {
 async function saveState(state) {
   await storageSet(state);
   return getState();
+}
+
+async function readCompanionReply(response) {
+  try {
+    return await response.json();
+  } catch {
+    // JSON parser errors can include the response body in the popup.
+    throw new Error("The companion returned an invalid response.");
+  }
 }
 
 function eventPayload(event) {
@@ -44,7 +55,7 @@ function eventPayload(event) {
 async function appendEvent(event, options = {}) {
   const state = await getState();
   if (!state.recording || (!options.ignorePaused && state.paused) || !state.sessionId) {
-    return { ok: false, skipped: true };
+    return null;
   }
 
   const response = await fetch(`${API_BASE}/api/sessions/${state.sessionId}/events`, {
@@ -56,7 +67,10 @@ async function appendEvent(event, options = {}) {
   if (!response.ok) {
     throw new Error(`Event append failed: ${response.status}`);
   }
-  return { ok: true };
+  if (event.type === "stop" && (await readCompanionReply(response))?.ok !== true) {
+    throw new Error("The companion did not confirm Stop.");
+  }
+  return state.sessionId;
 }
 
 async function startSession(title) {
@@ -70,9 +84,13 @@ async function startSession(title) {
     throw new Error(`Session create failed: ${response.status}`);
   }
 
-  const session = await response.json();
+  const session = await readCompanionReply(response);
+  if (typeof session?.id !== "string" || !session.id.trim()) {
+    throw new Error("The companion did not return a session ID.");
+  }
   return saveState({
     sessionId: session.id,
+    lastStoppedSessionId: null,
     recording: true,
     paused: false,
   });
@@ -89,12 +107,12 @@ async function resumeSession() {
 }
 
 async function stopSession() {
-  await appendEvent({ type: "stop", note: "Recording stopped" }, { ignorePaused: true });
-  return saveState({
-    sessionId: null,
-    recording: false,
-    paused: false,
-  });
+  const stoppedId = await appendEvent({ type: "stop", note: "Recording stopped" }, { ignorePaused: true });
+  const current = await getState();
+  if (!stoppedId || current.sessionId !== stoppedId) {
+    return current;
+  }
+  return saveState({ ...DEFAULT_STATE, lastStoppedSessionId: stoppedId });
 }
 
 async function handleMessage(message) {
@@ -118,7 +136,8 @@ async function handleMessage(message) {
     return { ok: true, state: await stopSession() };
   }
   if (message.type === "capture-event") {
-    return await appendEvent(message.event || {});
+    const sessionId = await appendEvent(message.event || {});
+    return sessionId ? { ok: true } : { ok: false, skipped: true };
   }
 
   return { ok: false, error: `Unknown message type: ${message.type}` };

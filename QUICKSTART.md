@@ -31,11 +31,11 @@ Load `extension/browser` as an unpacked extension in Edge or Chrome:
 2. Use the extension popup to start a capture session.
 3. Work through the procedure in the normal browser profile.
 4. Let the extension capture clicks, navigation, form changes with value hints, and form submits.
-5. Stop the session and note the session id.
+5. Select **Stop**. When the popup shows **Idle**, copy the **Stopped session ID**. You can reopen the popup to find it until the next session starts successfully.
 
 ## Draft, Review, Export, Publish
 
-Create the local draft:
+Replace `<session-id>` with that ID to create the local draft.
 
 ```powershell
 python -m sop_generator draft <session-id>
